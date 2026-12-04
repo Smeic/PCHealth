@@ -1,0 +1,255 @@
+<Page
+    x:Class="PCHealth.App.Views.FleetPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:PCHealth.ViewModels"
+    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+
+    <Grid Padding="24" RowSpacing="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Encabezado y resumen numérico -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock
+                    x:Name="PageHeading"
+                    Text="Equipos y Flota"
+                    Style="{StaticResource PageTitleStyle}"
+                    AutomationProperties.HeadingLevel="Level1" />
+                <TextBlock
+                    Text="Gestiona tus equipos administrados manualmente o desde CSV, comprueba el estado del agente y lanza acciones individuales o por lotes."
+                    Style="{StaticResource SectionSubtitleStyle}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <Border Style="{StaticResource FluentCardStyle}" Padding="14,10">
+                    <StackPanel>
+                        <TextBlock Text="Total equipos" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                        <TextBlock Text="{x:Bind ViewModel.TotalMachinesCount, Mode=OneWay}" Style="{StaticResource CardHeadingStyle}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource FluentCardStyle}" Padding="14,10">
+                    <StackPanel>
+                        <TextBlock Text="En línea" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                        <TextBlock Text="{x:Bind ViewModel.OnlineMachinesCount, Mode=OneWay}" Style="{StaticResource CardHeadingStyle}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <!-- Banner accesible de resultado / error -->
+        <InfoBar
+            Grid.Row="1"
+            IsOpen="{x:Bind ViewModel.IsInfoBarOpen, Mode=TwoWay}"
+            Title="{x:Bind ViewModel.InfoBarTitle, Mode=OneWay}"
+            Message="{x:Bind ViewModel.InfoBarMessage, Mode=OneWay}"
+            Severity="{x:Bind ViewModel.InfoBarSeverity, Mode=OneWay, Converter={StaticResource AuditSeverityToInfoBarSeverityConverter}}"
+            AutomationProperties.LiveSetting="Polite"
+            AutomationProperties.Name="Estado de operaciones de la flota" />
+
+        <!-- Barra de acciones principales -->
+        <Border Grid.Row="2" Style="{StaticResource FluentCardStyle}" Padding="12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                    <Button
+                        Style="{StaticResource AccentButtonStyle}"
+                        Command="{x:Bind ViewModel.AddMachineCommand}"
+                        AutomationProperties.Name="Añadir equipo manualmente">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE710;" FontSize="14" AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock Text="Añadir equipo" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button
+                        Command="{x:Bind ViewModel.ImportCsvCommand}"
+                        AutomationProperties.Name="Importar lista de equipos desde archivo CSV">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE8B5;" FontSize="14" AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock Text="Importar CSV" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button
+                        Command="{x:Bind ViewModel.CheckAllHealthCommand}"
+                        AutomationProperties.Name="Comprobar conectividad de todos los equipos visibles">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE72C;" FontSize="14" AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock Text="Comprobar flota" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock
+                        Text="{x:Bind ViewModel.BatchSelectionSummary, Mode=OneWay}"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        AutomationProperties.LiveSetting="Polite" />
+                    <Button
+                        Command="{x:Bind ViewModel.OpenBatchForSelectedCommand}"
+                        IsEnabled="{x:Bind ViewModel.HasBatchSelection, Mode=OneWay}"
+                        AutomationProperties.Name="Abrir operaciones por lote con los equipos seleccionados">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE9D9;" FontSize="14" AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock Text="Acción por lote" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Filtros y selección -->
+        <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="12">
+            <AutoSuggestBox
+                Grid.Column="0"
+                PlaceholderText="Buscar por nombre, hostname, grupo o notas..."
+                QueryIcon="Find"
+                Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                AutomationProperties.Name="Buscar equipos en la flota" />
+
+            <ComboBox
+                Grid.Column="1"
+                MinWidth="180"
+                ItemsSource="{x:Bind ViewModel.Groups, Mode=OneWay}"
+                SelectedItem="{x:Bind ViewModel.SelectedGroup, Mode=TwoWay}"
+                AutomationProperties.Name="Filtrar equipos por grupo" />
+
+            <Button
+                Grid.Column="2"
+                Command="{x:Bind ViewModel.SelectAllVisibleCommand}"
+                Content="Seleccionar visibles"
+                AutomationProperties.Name="Seleccionar todos los equipos visibles para lote" />
+
+            <Button
+                Grid.Column="3"
+                Command="{x:Bind ViewModel.ClearSelectionCommand}"
+                Content="Limpiar selección"
+                AutomationProperties.Name="Quitar selección de lote" />
+        </Grid>
+
+        <!-- Lista de equipos -->
+        <Grid Grid.Row="4">
+            <ListView
+                x:Name="FleetListView"
+                ItemsSource="{x:Bind ViewModel.VisibleMachines, Mode=OneWay}"
+                SelectionMode="None"
+                IsItemClickEnabled="False"
+                AutomationProperties.Name="Lista de equipos administrados">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Padding" Value="0,4" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MachineListItemViewModel">
+                        <Border
+                            Style="{StaticResource FluentCardStyle}"
+                            Padding="14,12"
+                            AutomationProperties.Name="{x:Bind AutomationSummary, Mode=OneWay}">
+                            <Grid ColumnDefinitions="Auto,2*,1.2*,1.5*,Auto" ColumnSpacing="12">
+                                <CheckBox
+                                    Grid.Column="0"
+                                    MinWidth="32"
+                                    VerticalAlignment="Center"
+                                    IsChecked="{x:Bind IsSelectedForBatch, Mode=TwoWay}"
+                                    AutomationProperties.Name="{x:Bind DisplayName, Mode=OneWay}"
+                                    AutomationProperties.HelpText="Marcar equipo para incluir en operaciones por lote" />
+
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock
+                                        Text="{x:Bind DisplayName, Mode=OneWay}"
+                                        Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock
+                                        Text="{x:Bind Hostname, Mode=OneWay}"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        FontSize="12" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="{x:Bind GroupLabel, Mode=OneWay}" />
+                                    <TextBlock
+                                        Text="{x:Bind AgentVersionDisplay, Mode=OneWay}"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        FontSize="12" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="2">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon
+                                            Glyph="{x:Bind StatusGlyph, Mode=OneWay}"
+                                            FontSize="14"
+                                            AutomationProperties.AccessibilityView="Raw" />
+                                        <TextBlock Text="{x:Bind StatusText, Mode=OneWay}" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        Text="{x:Bind LastError, Mode=OneWay}"
+                                        Visibility="{x:Bind LastError, Mode=OneWay, Converter={StaticResource StringNotEmptyToVisibilityConverter}}"
+                                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                        TextTrimming="CharacterEllipsis"
+                                        FontSize="12" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <Button
+                                        Click="OnInspectMachineClick"
+                                        Tag="{x:Bind}"
+                                        Content="Inspeccionar"
+                                        AutomationProperties.Name="Inspeccionar equipo" />
+                                    <Button
+                                        Click="OnPingMachineClick"
+                                        Tag="{x:Bind}"
+                                        ToolTipService.ToolTip="Comprobar conexión del agente"
+                                        AutomationProperties.Name="Comprobar conexión del agente">
+                                        <FontIcon Glyph="&#xE72C;" FontSize="14" AutomationProperties.AccessibilityView="Raw" />
+                                    </Button>
+                                    <Button
+                                        Click="OnEditMachineClick"
+                                        Tag="{x:Bind}"
+                                        ToolTipService.ToolTip="Editar equipo"
+                                        AutomationProperties.Name="Editar equipo">
+                                        <FontIcon Glyph="&#xE70F;" FontSize="14" AutomationProperties.AccessibilityView="Raw" />
+                                    </Button>
+                                    <Button
+                                        Click="OnRemoveMachineClick"
+                                        Tag="{x:Bind}"
+                                        ToolTipService.ToolTip="Eliminar equipo de la lista"
+                                        AutomationProperties.Name="Eliminar equipo de la lista">
+                                        <FontIcon Glyph="&#xE74D;" FontSize="14" AutomationProperties.AccessibilityView="Raw" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+
+            <ProgressRing
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Width="40"
+                Height="40"
+                IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                AutomationProperties.Name="Operación en curso sobre la flota" />
+
+            <!-- Anuncio en vivo accesible -->
+            <TextBlock
+                Width="1"
+                Height="1"
+                Opacity="0"
+                IsHitTestVisible="False"
+                Text="{x:Bind ViewModel.LiveStatusAnnouncement, Mode=OneWay}"
+                AutomationProperties.LiveSetting="Polite"
+                AutomationProperties.Name="Anuncios de estado de la flota" />
+        </Grid>
+    </Grid>
+</Page>

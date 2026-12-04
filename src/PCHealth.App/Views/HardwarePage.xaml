@@ -1,0 +1,297 @@
+<Page
+    x:Class="PCHealth.App.Views.HardwarePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:PCHealth.ViewModels"
+    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid Padding="24" RowSpacing="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Encabezado y controles de actualización -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock
+                        Text="Hardware y Discos"
+                        Style="{StaticResource PageTitleStyle}"
+                        AutomationProperties.HeadingLevel="Level1" />
+                    <TextBlock
+                        Text="{x:Bind ViewModel.MachineDisplayHeader, Mode=OneWay}"
+                        Style="{StaticResource SectionSubtitleStyle}" />
+                    <TextBlock
+                        Text="{x:Bind ViewModel.CollectedAtText, Mode=OneWay}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        FontSize="12" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <ProgressRing
+                        Width="24"
+                        Height="24"
+                        IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                        AutomationProperties.Name="Recopilando información de hardware y discos" />
+
+                    <Button
+                        Command="{x:Bind ViewModel.CancelCommand}"
+                        Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                        Content="Cancelar"
+                        AutomationProperties.Name="Cancelar lectura de hardware y discos" />
+
+                    <Button
+                        Style="{StaticResource AccentButtonStyle}"
+                        Command="{x:Bind ViewModel.LoadCommand}"
+                        IsEnabled="{x:Bind ViewModel.HasActiveMachine, Mode=OneWay}"
+                        AutomationProperties.Name="Actualizar información de hardware y discos, atajo F5">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE72C;" FontSize="14" AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock Text="Actualizar" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Progreso y alertas -->
+            <StackPanel Grid.Row="1" Spacing="8">
+                <TextBlock
+                    Text="{x:Bind ViewModel.ProgressMessage, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.ProgressMessage, Mode=OneWay, Converter={StaticResource StringNotEmptyToVisibilityConverter}}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    AutomationProperties.LiveSetting="Polite" />
+
+                <InfoBar
+                    IsOpen="{x:Bind ViewModel.IsInfoBarOpen, Mode=TwoWay}"
+                    Title="{x:Bind ViewModel.InfoBarTitle, Mode=OneWay}"
+                    Message="{x:Bind ViewModel.InfoBarMessage, Mode=OneWay}"
+                    Severity="{x:Bind ViewModel.InfoBarSeverity, Mode=OneWay, Converter={StaticResource AuditSeverityToInfoBarSeverityConverter}}"
+                    AutomationProperties.LiveSetting="Polite"
+                    AutomationProperties.Name="Estado de consulta de hardware y alertas de almacenamiento" />
+            </StackPanel>
+
+            <!-- Sección de Almacenamiento (Unidades de Disco) -->
+            <Border Grid.Row="2" Style="{StaticResource FluentCardStyle}">
+                <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xEDA2;" FontSize="18" AutomationProperties.AccessibilityView="Raw" />
+                        <TextBlock
+                            Text="Unidades de Disco"
+                            Style="{StaticResource CardHeadingStyle}"
+                            AutomationProperties.HeadingLevel="Level2" />
+                    </StackPanel>
+
+                    <ListView
+                        ItemsSource="{x:Bind ViewModel.Disks, Mode=OneWay}"
+                        SelectionMode="None"
+                        IsItemClickEnabled="False"
+                        AutomationProperties.Name="Lista de unidades de disco y espacio disponible">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="0,6" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DiskDriveItemViewModel">
+                                <Border
+                                    Background="{ThemeResource LayerFillColorDefaultBrush}"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="12"
+                                    AutomationProperties.Name="{x:Bind AutomationDescription, Mode=OneWay}">
+                                    <StackPanel Spacing="6">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10">
+                                                <TextBlock Text="{x:Bind Header, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                                <TextBlock Text="{x:Bind FormatSummary, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                                <FontIcon Glyph="{x:Bind AlertGlyph, Mode=OneWay}" FontSize="14" AutomationProperties.AccessibilityView="Raw" />
+                                                <TextBlock Text="{x:Bind AlertText, Mode=OneWay}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <ProgressBar
+                                            Minimum="0"
+                                            Maximum="100"
+                                            Value="{x:Bind UsedPercentage, Mode=OneWay}"
+                                            ShowError="{x:Bind IsCritical, Mode=OneWay}"
+                                            ShowPaused="{x:Bind IsWarningOnly, Mode=OneWay}"
+                                            AutomationProperties.Name="{x:Bind AutomationDescription, Mode=OneWay}" />
+
+                                        <TextBlock
+                                            Text="{x:Bind SpaceSummary, Mode=OneWay}"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            FontSize="12" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+            </Border>
+
+            <!-- Secciones de Hardware con Expanders accesibles -->
+            <StackPanel Grid.Row="3" Spacing="12">
+                <!-- CPU y Sistema Operativo -->
+                <Expander
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    IsExpanded="True"
+                    AutomationProperties.Name="Sección de procesador y sistema operativo">
+                    <Expander.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE950;" FontSize="16" AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock
+                                Text="Procesador (CPU) y Sistema Operativo"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                AutomationProperties.HeadingLevel="Level2" />
+                        </StackPanel>
+                    </Expander.Header>
+                    <StackPanel Spacing="8" Padding="4">
+                        <TextBlock Text="{x:Bind ViewModel.CpuName, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Bind ViewModel.CpuDetails, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" RowSpacing="4">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Sistema operativo:" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{x:Bind ViewModel.OsCaption, Mode=OneWay}" TextWrapping="Wrap" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Tiempo encendido:" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.UptimeText, Mode=OneWay}" />
+                        </Grid>
+                    </StackPanel>
+                </Expander>
+
+                <!-- Memoria RAM y módulos -->
+                <Expander
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    IsExpanded="True"
+                    AutomationProperties.Name="Sección de memoria RAM y módulos físicos">
+                    <Expander.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE964;" FontSize="16" AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock
+                                Text="Memoria RAM"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                AutomationProperties.HeadingLevel="Level2" />
+                        </StackPanel>
+                    </Expander.Header>
+                    <StackPanel Spacing="10" Padding="4">
+                        <TextBlock Text="{x:Bind ViewModel.MemorySummary, Mode=OneWay}" TextWrapping="Wrap" />
+                        <ProgressBar
+                            Minimum="0"
+                            Maximum="100"
+                            Value="{x:Bind ViewModel.MemoryUsedPercent, Mode=OneWay}"
+                            AutomationProperties.Name="{x:Bind ViewModel.MemoryAutomationDescription, Mode=OneWay}" />
+                        <ListView
+                            ItemsSource="{x:Bind ViewModel.MemoryModules, Mode=OneWay}"
+                            SelectionMode="None"
+                            IsItemClickEnabled="False"
+                            AutomationProperties.Name="Módulos físicos de memoria RAM instalados">
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="vm:MemoryModuleItemViewModel">
+                                    <Grid ColumnDefinitions="1.2*,1*,1*,1*,1.5*" ColumnSpacing="12" Padding="0,4" AutomationProperties.Name="{x:Bind AutomationSummary, Mode=OneWay}">
+                                        <TextBlock Grid.Column="0" Text="{x:Bind BankLabel, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind CapacityFormatted, Mode=OneWay}" />
+                                        <TextBlock Grid.Column="2" Text="{x:Bind MemoryType, Mode=OneWay}" />
+                                        <TextBlock Grid.Column="3" Text="{x:Bind SpeedFormatted, Mode=OneWay}" />
+                                        <TextBlock Grid.Column="4" Text="{x:Bind Manufacturer, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                    </StackPanel>
+                </Expander>
+
+                <!-- Adaptadores gráficos (GPU) -->
+                <Expander
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    IsExpanded="False"
+                    AutomationProperties.Name="Sección de tarjetas gráficas GPU">
+                    <Expander.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE7F8;" FontSize="16" AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock
+                                Text="Adaptadores Gráficos (GPU)"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                AutomationProperties.HeadingLevel="Level2" />
+                        </StackPanel>
+                    </Expander.Header>
+                    <ListView
+                        ItemsSource="{x:Bind ViewModel.Gpus, Mode=OneWay}"
+                        SelectionMode="None"
+                        IsItemClickEnabled="False"
+                        AutomationProperties.Name="Lista de tarjetas gráficas instaladas">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="vm:GpuItemViewModel">
+                                <StackPanel Spacing="2" Padding="0,6" AutomationProperties.Name="{x:Bind AutomationSummary, Mode=OneWay}">
+                                    <TextBlock Text="{x:Bind Name, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="16">
+                                        <TextBlock Text="{x:Bind VramFormatted, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                        <TextBlock Text="{x:Bind DriverVersion, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Expander>
+
+                <!-- Placa base y BIOS -->
+                <Expander
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    IsExpanded="False"
+                    AutomationProperties.Name="Sección de placa base y BIOS">
+                    <Expander.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE964;" FontSize="16" AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock
+                                Text="Placa Base y BIOS"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                AutomationProperties.HeadingLevel="Level2" />
+                        </StackPanel>
+                    </Expander.Header>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" RowSpacing="6" Padding="4">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Placa base:" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{x:Bind ViewModel.BoardSummary, Mode=OneWay}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Número de serie:" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.BoardSerial, Mode=OneWay}" />
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="BIOS:" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Bind ViewModel.BiosSummary, Mode=OneWay}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Fecha de BIOS:" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{x:Bind ViewModel.BiosReleaseDateText, Mode=OneWay}" />
+                    </Grid>
+                </Expander>
+            </StackPanel>
+
+            <!-- Región en vivo accesible -->
+            <TextBlock
+                Grid.Row="4"
+                Width="1"
+                Height="1"
+                Opacity="0"
+                IsHitTestVisible="False"
+                Text="{x:Bind ViewModel.LiveStatusAnnouncement, Mode=OneWay}"
+                AutomationProperties.LiveSetting="Polite"
+                AutomationProperties.Name="Anuncios de estado de hardware y discos" />
+        </Grid>
+    </ScrollViewer>
+</Page>

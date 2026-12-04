@@ -1,0 +1,41 @@
+# Build outputs
+bin/
+obj/
+publish/
+out/
+AppPackages/
+BundleArtifacts/
+
+# Visual Studio & Rider
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+
+# Test & coverage results
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+
+# NuGet & packages
+*.nupkg
+*.snupkg
+.nuget/
+packages/
+project.lock.json
+
+# Logs & local runtime data
+*.log
+*.jsonl
+logs/
+machines.json
+*.csv
+
+# OS files
+Thumbs.db
+Desktop.ini
+.DS_Store

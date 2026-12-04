@@ -1,0 +1,198 @@
+<Window
+    x:Class="PCHealth.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:media="using:Microsoft.UI.Xaml.Media"
+    xmlns:fleet="using:PCHealth.Core.Models.Fleet"
+    Title="PCHealth — Consola de Mantenimiento Windows">
+
+    <Window.SystemBackdrop>
+        <media:MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="Number1" Modifiers="Control" Invoked="OnShortcutInvoked" />
+            <KeyboardAccelerator Key="Number2" Modifiers="Control" Invoked="OnShortcutInvoked" />
+            <KeyboardAccelerator Key="Number3" Modifiers="Control" Invoked="OnShortcutInvoked" />
+            <KeyboardAccelerator Key="Number4" Modifiers="Control" Invoked="OnShortcutInvoked" />
+            <KeyboardAccelerator Key="Number5" Modifiers="Control" Invoked="OnShortcutInvoked" />
+            <KeyboardAccelerator Key="Number6" Modifiers="Control" Invoked="OnShortcutInvoked" />
+            <KeyboardAccelerator Key="Number7" Modifiers="Control" Invoked="OnShortcutInvoked" />
+            <KeyboardAccelerator Key="Number8" Modifiers="Control" Invoked="OnShortcutInvoked" />
+            <KeyboardAccelerator Key="F5" Invoked="OnRefreshShortcutInvoked" />
+        </Grid.KeyboardAccelerators>
+
+        <NavigationView
+            x:Name="RootNavView"
+            IsBackButtonVisible="Collapsed"
+            IsSettingsVisible="False"
+            PaneDisplayMode="Auto"
+            PaneTitle="PCHealth"
+            SelectionChanged="OnNavigationSelectionChanged"
+            AutomationProperties.Name="Navegación principal de PCHealth">
+
+            <NavigationView.MenuItems>
+                <NavigationViewItem
+                    x:Name="NavFleet"
+                    Tag="Fleet"
+                    Content="Equipos y Flota"
+                    AutomationProperties.Name="Equipos y Flota, atajo Control 1">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE977;" AutomationProperties.AccessibilityView="Raw" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+
+                <NavigationViewItem
+                    x:Name="NavDashboard"
+                    Tag="Dashboard"
+                    Content="Resumen del Equipo"
+                    AutomationProperties.Name="Resumen del Equipo, atajo Control 2">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE80F;" AutomationProperties.AccessibilityView="Raw" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+
+                <NavigationViewItem
+                    x:Name="NavHardware"
+                    Tag="Hardware"
+                    Content="Hardware y Discos"
+                    AutomationProperties.Name="Hardware y Discos, atajo Control 3">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE950;" AutomationProperties.AccessibilityView="Raw" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+
+                <NavigationViewItem
+                    x:Name="NavSoftware"
+                    Tag="Software"
+                    Content="Software Instalado"
+                    AutomationProperties.Name="Software Instalado, atajo Control 4">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE71D;" AutomationProperties.AccessibilityView="Raw" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+
+                <NavigationViewItem
+                    x:Name="NavUpdates"
+                    Tag="WindowsUpdate"
+                    Content="Windows Update"
+                    AutomationProperties.Name="Windows Update, atajo Control 5">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE895;" AutomationProperties.AccessibilityView="Raw" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+
+                <NavigationViewItem
+                    x:Name="NavCleanup"
+                    Tag="Cleanup"
+                    Content="Limpieza y Perfiles"
+                    AutomationProperties.Name="Limpieza y Perfiles, atajo Control 6">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE74D;" AutomationProperties.AccessibilityView="Raw" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+
+                <NavigationViewItem
+                    x:Name="NavBatch"
+                    Tag="BatchOperations"
+                    Content="Operaciones por Lote"
+                    AutomationProperties.Name="Operaciones por Lote, atajo Control 7">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE9D9;" AutomationProperties.AccessibilityView="Raw" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+
+            <NavigationView.FooterMenuItems>
+                <NavigationViewItem
+                    x:Name="NavAudit"
+                    Tag="AuditLog"
+                    Content="Registro de Actividad"
+                    AutomationProperties.Name="Registro de Actividad, atajo Control 8">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE81C;" AutomationProperties.AccessibilityView="Raw" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.FooterMenuItems>
+
+            <Grid RowDefinitions="Auto,*">
+                <!-- Barra persistente de contexto de equipo activo -->
+                <Border
+                    Grid.Row="0"
+                    Background="{ThemeResource LayerFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="24,12">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon
+                                Glyph="&#xE7F4;"
+                                FontSize="16"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock
+                                Text="Equipo activo:"
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <ComboBox
+                                x:Name="ActiveMachineComboBox"
+                                MinWidth="240"
+                                PlaceholderText="Selecciona un equipo"
+                                ItemsSource="{x:Bind ViewModel.Machines, Mode=OneWay}"
+                                SelectedItem="{x:Bind ViewModel.ActiveMachine, Mode=TwoWay}"
+                                DisplayMemberPath="DisplayName"
+                                AutomationProperties.Name="Selector de equipo activo" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon
+                                Glyph="{x:Bind ViewModel.ActiveHealthGlyph, Mode=OneWay}"
+                                FontSize="14"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock
+                                Text="{x:Bind ViewModel.ActiveHealthText, Mode=OneWay}"
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                AutomationProperties.LiveSetting="Polite" />
+                            <ProgressRing
+                                Width="16"
+                                Height="16"
+                                IsActive="{x:Bind ViewModel.IsCheckingActiveMachine, Mode=OneWay}"
+                                Visibility="{x:Bind ViewModel.IsCheckingActiveMachine, Mode=OneWay}"
+                                AutomationProperties.Name="Comprobando conectividad del equipo activo" />
+                        </StackPanel>
+
+                        <Button
+                            Grid.Column="2"
+                            Command="{x:Bind ViewModel.CheckActiveMachineHealthCommand}"
+                            IsEnabled="{x:Bind ViewModel.HasActiveMachine, Mode=OneWay}"
+                            AutomationProperties.Name="Comprobar conexión del equipo activo, atajo F5">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE72C;" FontSize="14" AutomationProperties.AccessibilityView="Raw" />
+                                <TextBlock Text="Probar agente" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <!-- Región en vivo invisible visualmente para anunciar cambios globales al lector de pantalla -->
+                <TextBlock
+                    Grid.Row="0"
+                    Width="1"
+                    Height="1"
+                    Opacity="0"
+                    IsHitTestVisible="False"
+                    Text="{x:Bind ViewModel.StatusAnnouncement, Mode=OneWay}"
+                    AutomationProperties.LiveSetting="Polite"
+                    AutomationProperties.Name="Notificaciones de estado global" />
+
+                <Frame
+                    x:Name="ContentFrame"
+                    Grid.Row="1"
+                    AutomationProperties.Name="Contenido de la sección activa" />
+            </Grid>
+        </NavigationView>
+    </Grid>
+</Window>

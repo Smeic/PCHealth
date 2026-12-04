@@ -1,0 +1,170 @@
+<Page
+    x:Class="PCHealth.App.Views.BatchOperationsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:PCHealth.ViewModels"
+    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+
+    <Grid Padding="24" RowSpacing="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Encabezado -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock
+                    Text="Operaciones por Lote"
+                    Style="{StaticResource PageTitleStyle}"
+                    AutomationProperties.HeadingLevel="Level1" />
+                <TextBlock
+                    Text="{x:Bind ViewModel.TargetsSummary, Mode=OneWay}"
+                    Style="{StaticResource SectionSubtitleStyle}"
+                    AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button
+                    Command="{x:Bind ViewModel.LoadFromFleetSelectionCommand}"
+                    Content="Cargar equipos de Flota"
+                    AutomationProperties.Name="Cargar equipos seleccionados desde Equipos y Flota" />
+                <Button
+                    Command="{x:Bind ViewModel.CancelBatchCommand}"
+                    Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                    Content="Cancelar lote"
+                    AutomationProperties.Name="Cancelar operación por lotes en curso" />
+                <Button
+                    Style="{StaticResource AccentButtonStyle}"
+                    Command="{x:Bind ViewModel.ExecuteBatchCommand}"
+                    IsEnabled="{x:Bind ViewModel.CanExecuteBatch, Mode=OneWay}"
+                    Content="{x:Bind ViewModel.ExecuteButtonText, Mode=OneWay}"
+                    AutomationProperties.Name="Ejecutar acción seleccionada sobre todos los equipos del lote" />
+            </StackPanel>
+        </Grid>
+
+        <!-- InfoBar -->
+        <InfoBar
+            Grid.Row="1"
+            IsOpen="{x:Bind ViewModel.IsInfoBarOpen, Mode=TwoWay}"
+            Title="{x:Bind ViewModel.InfoBarTitle, Mode=OneWay}"
+            Message="{x:Bind ViewModel.InfoBarMessage, Mode=OneWay}"
+            Severity="{x:Bind ViewModel.InfoBarSeverity, Mode=OneWay, Converter={StaticResource AuditSeverityToInfoBarSeverityConverter}}"
+            AutomationProperties.LiveSetting="Polite"
+            AutomationProperties.Name="Resultado de la operación por lotes" />
+
+        <!-- Configuración del lote -->
+        <Border Grid.Row="2" Style="{StaticResource FluentCardStyle}">
+            <Grid ColumnDefinitions="2*,Auto,Auto,Auto" ColumnSpacing="16">
+                <ComboBox
+                    Grid.Column="0"
+                    Header="Acción a ejecutar en el lote"
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{x:Bind ViewModel.AvailableActions}"
+                    SelectedItem="{x:Bind ViewModel.SelectedAction, Mode=TwoWay}"
+                    AutomationProperties.Name="Seleccionar acción de mantenimiento por lote" />
+
+                <NumberBox
+                    Grid.Column="1"
+                    Header="Concurrencia"
+                    Minimum="1"
+                    Maximum="16"
+                    SpinButtonPlacementMode="Inline"
+                    Value="{x:Bind ViewModel.MaxConcurrency, Mode=TwoWay, Converter={StaticResource DoubleToIntConverter}}"
+                    AutomationProperties.Name="Número máximo de equipos simultáneos en el lote" />
+
+                <NumberBox
+                    Grid.Column="2"
+                    Header="Días perfil"
+                    Minimum="0"
+                    Maximum="3650"
+                    SpinButtonPlacementMode="Inline"
+                    Value="{x:Bind ViewModel.MinInactiveDays, Mode=TwoWay, Converter={StaticResource DoubleToIntConverter}}"
+                    AutomationProperties.Name="Días mínimos de inactividad para borrado de perfiles en lote" />
+
+                <ToggleSwitch
+                    Grid.Column="3"
+                    Header="Modo Simulación"
+                    OnContent="Dry Run"
+                    OffContent="Real"
+                    IsOn="{x:Bind ViewModel.IsDryRunMode, Mode=TwoWay}"
+                    AutomationProperties.Name="Activar o desactivar modo simulación Dry Run para el lote" />
+            </Grid>
+        </Border>
+
+        <!-- Progreso global -->
+        <StackPanel Grid.Row="3" Spacing="6">
+            <ProgressBar
+                Minimum="0"
+                Maximum="100"
+                Value="{x:Bind ViewModel.OverallPercent, Mode=OneWay}"
+                AutomationProperties.Name="Progreso global de la operación por lotes" />
+        </StackPanel>
+
+        <!-- Progreso por equipo -->
+        <Grid Grid.Row="4">
+            <ListView
+                ItemsSource="{x:Bind ViewModel.TargetItems, Mode=OneWay}"
+                SelectionMode="None"
+                IsItemClickEnabled="False"
+                AutomationProperties.Name="Estado individual de cada equipo en el lote">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Padding" Value="0,4" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:BatchTargetItemViewModel">
+                        <Border
+                            Style="{StaticResource FluentCardStyle}"
+                            Padding="14,10"
+                            AutomationProperties.Name="{x:Bind AutomationSummary, Mode=OneWay}">
+                            <Grid ColumnDefinitions="1.6*,1*,2*,1.2*" ColumnSpacing="12">
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock Text="{x:Bind DisplayName, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="{x:Bind Hostname, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <FontIcon Glyph="{x:Bind StateGlyph, Mode=OneWay}" FontSize="14" AutomationProperties.AccessibilityView="Raw" />
+                                    <TextBlock Text="{x:Bind StateText, Mode=OneWay}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="{x:Bind StatusMessage, Mode=OneWay}" TextWrapping="Wrap" />
+                                    <TextBlock
+                                        Text="{x:Bind ErrorMessage, Mode=OneWay}"
+                                        Visibility="{x:Bind ErrorMessage, Mode=OneWay, Converter={StaticResource StringNotEmptyToVisibilityConverter}}"
+                                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                        FontSize="12"
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+
+                                <ProgressBar
+                                    Grid.Column="3"
+                                    VerticalAlignment="Center"
+                                    Minimum="0"
+                                    Maximum="100"
+                                    Value="{x:Bind PercentComplete, Mode=OneWay}"
+                                    AutomationProperties.Name="{x:Bind AutomationSummary, Mode=OneWay}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+
+            <TextBlock
+                Width="1"
+                Height="1"
+                Opacity="0"
+                IsHitTestVisible="False"
+                Text="{x:Bind ViewModel.LiveStatusAnnouncement, Mode=OneWay}"
+                AutomationProperties.LiveSetting="Polite"
+                AutomationProperties.Name="Anuncios de progreso del lote" />
+        </Grid>
+    </Grid>
+</Page>

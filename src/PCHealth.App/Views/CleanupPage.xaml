@@ -1,0 +1,261 @@
+<Page
+    x:Class="PCHealth.App.Views.CleanupPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:PCHealth.ViewModels"
+    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid Padding="24" RowSpacing="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Encabezado y conmutador global DryRun -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock
+                        Text="Limpieza y Perfiles Inactivos"
+                        Style="{StaticResource PageTitleStyle}"
+                        AutomationProperties.HeadingLevel="Level1" />
+                    <TextBlock
+                        Text="{x:Bind ViewModel.MachineDisplayHeader, Mode=OneWay}"
+                        Style="{StaticResource SectionSubtitleStyle}" />
+                    <TextBlock
+                        Text="{x:Bind ViewModel.DryRunStatusText, Mode=OneWay}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        FontSize="12"
+                        AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <ToggleSwitch
+                        Header="Modo Simulación (Dry Run)"
+                        OnContent="Simulación"
+                        OffContent="Real"
+                        IsOn="{x:Bind ViewModel.IsDryRunMode, Mode=TwoWay}"
+                        AutomationProperties.Name="Activar o desactivar modo simulación Dry Run para limpieza y perfiles" />
+
+                    <Button
+                        Command="{x:Bind ViewModel.CancelOperationCommand}"
+                        Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                        Content="Cancelar"
+                        AutomationProperties.Name="Cancelar operación de limpieza en curso" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Banner de resultado / error -->
+            <InfoBar
+                Grid.Row="1"
+                IsOpen="{x:Bind ViewModel.IsInfoBarOpen, Mode=TwoWay}"
+                Title="{x:Bind ViewModel.InfoBarTitle, Mode=OneWay}"
+                Message="{x:Bind ViewModel.InfoBarMessage, Mode=OneWay}"
+                Severity="{x:Bind ViewModel.InfoBarSeverity, Mode=OneWay, Converter={StaticResource AuditSeverityToInfoBarSeverityConverter}}"
+                AutomationProperties.LiveSetting="Polite"
+                AutomationProperties.Name="Estado de operaciones de limpieza y perfiles" />
+
+            <!-- Progreso en curso -->
+            <Border
+                Grid.Row="2"
+                Style="{StaticResource FluentCardStyle}"
+                Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                <StackPanel Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <ProgressRing
+                            Width="20"
+                            Height="20"
+                            IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                            AutomationProperties.Name="Operación de limpieza en ejecución" />
+                        <TextBlock Text="{x:Bind ViewModel.ProgressStage, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.ProgressMessage, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ProgressBar
+                        Minimum="0"
+                        Maximum="100"
+                        Value="{x:Bind ViewModel.ProgressPercent, Mode=OneWay}"
+                        AutomationProperties.Name="{x:Bind ViewModel.ProgressAutomationName, Mode=OneWay}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Sección A: Carpetas Temporales -->
+            <Border Grid.Row="3" Style="{StaticResource FluentCardStyle}">
+                <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE74D;" FontSize="18" AutomationProperties.AccessibilityView="Raw" />
+                        <TextBlock
+                            Text="1. Carpetas Temporales (Usuario y Sistema)"
+                            Style="{StaticResource CardHeadingStyle}"
+                            AutomationProperties.HeadingLevel="Level2" />
+                    </StackPanel>
+
+                    <TextBlock
+                        Text="Analiza y limpia rutas temporales seguras (%WINDIR%\Temp y AppData\Local\Temp de perfiles). Los archivos bloqueados o enlaces simbólicos se omiten automáticamente."
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        TextWrapping="Wrap" />
+
+                    <StackPanel Orientation="Horizontal" Spacing="20">
+                        <CheckBox
+                            Content="Temporales de usuario (AppData\Local\Temp)"
+                            IsChecked="{x:Bind ViewModel.IncludeUserTemp, Mode=TwoWay}"
+                            AutomationProperties.Name="Incluir carpetas temporales de usuario" />
+                        <CheckBox
+                            Content="Temporales del sistema (%WINDIR%\Temp)"
+                            IsChecked="{x:Bind ViewModel.IncludeSystemTemp, Mode=TwoWay}"
+                            AutomationProperties.Name="Incluir carpetas temporales del sistema" />
+                    </StackPanel>
+
+                    <Button
+                        Style="{StaticResource AccentButtonStyle}"
+                        Command="{x:Bind ViewModel.RunTempCleanupCommand}"
+                        IsEnabled="{x:Bind ViewModel.CanExecuteTempCleanup, Mode=OneWay}"
+                        Content="{x:Bind ViewModel.TempActionButtonText, Mode=OneWay}"
+                        AutomationProperties.Name="Ejecutar simulación o limpieza de carpetas temporales" />
+                </StackPanel>
+            </Border>
+
+            <!-- Sección B: Perfiles de Usuario Inactivos -->
+            <Border Grid.Row="4" Style="{StaticResource FluentCardStyle}">
+                <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE77B;" FontSize="18" AutomationProperties.AccessibilityView="Raw" />
+                        <TextBlock
+                            Text="2. Perfiles de Usuario Inactivos (Win32_UserProfile)"
+                            Style="{StaticResource CardHeadingStyle}"
+                            AutomationProperties.HeadingLevel="Level2" />
+                    </StackPanel>
+
+                    <TextBlock
+                        Text="Solo se muestran perfiles no especiales y descargados (Special=False y Loaded=False). La eliminación usa exclusivamente Win32_UserProfile / userenv.dll, nunca borrado directo de carpetas."
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        TextWrapping="Wrap" />
+
+                    <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="12">
+                        <NumberBox
+                            Grid.Column="0"
+                            Header="Días mínimos de inactividad"
+                            Minimum="0"
+                            Maximum="3650"
+                            SpinButtonPlacementMode="Inline"
+                            Value="{x:Bind ViewModel.MinInactiveDays, Mode=TwoWay, Converter={StaticResource DoubleToIntConverter}}"
+                            AutomationProperties.Name="Días mínimos de inactividad para buscar perfiles" />
+
+                        <Button
+                            Grid.Column="1"
+                            VerticalAlignment="Bottom"
+                            Command="{x:Bind ViewModel.LoadInactiveProfilesCommand}"
+                            IsEnabled="{x:Bind ViewModel.HasActiveMachine, Mode=OneWay}"
+                            Content="Buscar perfiles inactivos"
+                            AutomationProperties.Name="Buscar perfiles de usuario inactivos en el equipo activo" />
+
+                        <TextBlock
+                            Grid.Column="2"
+                            VerticalAlignment="Bottom"
+                            Margin="0,0,0,6"
+                            Text="{x:Bind ViewModel.SelectedProfilesSummary, Mode=OneWay}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+                        <Button
+                            Grid.Column="3"
+                            VerticalAlignment="Bottom"
+                            Style="{StaticResource AccentButtonStyle}"
+                            Command="{x:Bind ViewModel.DeleteSelectedProfilesCommand}"
+                            IsEnabled="{x:Bind ViewModel.CanExecuteProfileDeletion, Mode=OneWay}"
+                            Content="{x:Bind ViewModel.ProfileActionButtonText, Mode=OneWay}"
+                            AutomationProperties.Name="Simular o eliminar los perfiles inactivos seleccionados" />
+                    </Grid>
+
+                    <ListView
+                        ItemsSource="{x:Bind ViewModel.InactiveProfiles, Mode=OneWay}"
+                        SelectionMode="None"
+                        IsItemClickEnabled="False"
+                        MaxHeight="280"
+                        AutomationProperties.Name="Lista de perfiles de usuario inactivos elegibles">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="0,4" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="vm:InactiveProfileItemViewModel">
+                                <Border
+                                    Background="{ThemeResource LayerFillColorDefaultBrush}"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="12,10"
+                                    AutomationProperties.Name="{x:Bind AutomationSummary, Mode=OneWay}">
+                                    <Grid ColumnDefinitions="Auto,2*,2*,1*,1*" ColumnSpacing="12">
+                                        <CheckBox
+                                            Grid.Column="0"
+                                            MinWidth="32"
+                                            VerticalAlignment="Center"
+                                            IsChecked="{x:Bind IsSelected, Mode=TwoWay}"
+                                            AutomationProperties.Name="{x:Bind AccountName, Mode=OneWay}"
+                                            AutomationProperties.HelpText="Marcar perfil inactivo para simular o eliminar" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{x:Bind AccountName, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                            <TextBlock Text="{x:Bind Sid, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="{x:Bind LocalPath, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                                        <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                                            <TextBlock Text="{x:Bind InactiveDaysText, Mode=OneWay}" />
+                                            <TextBlock Text="{x:Bind LastUseText, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="4" VerticalAlignment="Center" Text="{x:Bind EstimatedSizeFormatted, Mode=OneWay}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+            </Border>
+
+            <!-- Último informe detallado -->
+            <Border Grid.Row="5" Style="{StaticResource FluentCardStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock
+                        Text="Último informe"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        AutomationProperties.HeadingLevel="Level2" />
+                    <TextBlock Text="{x:Bind ViewModel.LastReportHeadline, Mode=OneWay}" TextWrapping="Wrap" />
+                    <ListView
+                        ItemsSource="{x:Bind ViewModel.ReportDetails, Mode=OneWay}"
+                        SelectionMode="None"
+                        IsItemClickEnabled="False"
+                        MaxHeight="180"
+                        AutomationProperties.Name="Detalle del último informe de limpieza">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Text="{x:Bind}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap" />
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+
+                    <TextBlock
+                        Width="1"
+                        Height="1"
+                        Opacity="0"
+                        IsHitTestVisible="False"
+                        Text="{x:Bind ViewModel.LiveStatusAnnouncement, Mode=OneWay}"
+                        AutomationProperties.LiveSetting="Polite"
+                        AutomationProperties.Name="Anuncios de estado de limpieza" />
+
+                    <TextBlock
+                        Width="1"
+                        Height="1"
+                        Opacity="0"
+                        IsHitTestVisible="False"
+                        Text="{x:Bind ViewModel.AssertiveAnnouncement, Mode=OneWay}"
+                        AutomationProperties.LiveSetting="Assertive"
+                        AutomationProperties.Name="Alertas críticas de limpieza" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</Page>
